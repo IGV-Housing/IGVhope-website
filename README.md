@@ -1,7 +1,7 @@
 # IGV Hope — igvhope.com
 
 Static site (self-contained HTML) served by Cloudflare, migrated off a
-per-page Webflow-style export. No build step, no bundler — files are
+per-page HTML export. No build step, no bundler — files are
 served as authored.
 
 ---
@@ -50,7 +50,7 @@ matching how the other IGV property repos are set up.
 ## What changed from the raw export
 
 The raw pre-Git export had one folder per page, each with its own
-`images/` copy (Webflow's default per-page export shape), plus a handful
+`images/` copy (the export's default per-page shape), plus a handful
 of things that didn't belong in a public marketing-site repo. This pass:
 
 - Moved every page into `public/<slug>/index.html` (homepage → `public/index.html`).
@@ -63,7 +63,7 @@ of things that didn't belong in a public marketing-site repo. This pass:
   instead of `/homeownership-academy/course-4/Lessons/`.
 - Fixed a pre-existing bug in `about/index.html`'s favicon `<link>`,
   which was `/about/images/favicon.ico` (a page-relative path written as
-  if it were root-absolute — a common artifact of per-page Webflow
+  if it were root-absolute — a common artifact of per-page
   exports where each page believed it was the site root).
 - Updated `login/choose/index.html`'s two destination cards, which
   pointed at raw `*.workers.dev` / `*.pages.dev` deployment URLs for
