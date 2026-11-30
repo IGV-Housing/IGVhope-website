@@ -787,21 +787,73 @@ function submitToHubspot(formGuid, fields, legalConsentOptions) {
   if (legalConsentOptions) payload.legalConsentOptions = legalConsentOptions;
   var utk = getHubspotUtk();
   if (utk) payload.context.hutk = utk;
-  return fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  }).then(function(res) {
-    if (!res.ok) {
-      return res.json().then(function(err) {
+
+  /* Two tries: a dropped connection or a HubSpot hiccup (5xx or 429) gets one more go after a short pause.
+     A 4xx reply means HubSpot rejected the data itself, so a retry would not help. If it still fails, say so on screen. */
+  function attempt(n) {
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function(res) {
+      if (res.ok) return;
+      return res.json().catch(function() { return {}; }).then(function(err) {
         console.error('HubSpot submission failed:', res.status, err);
-        throw new Error('HubSpot submission failed: ' + res.status);
+        var failure = new Error('HubSpot submission failed: ' + res.status);
+        failure.retryable = res.status >= 500 || res.status === 429;
+        throw failure;
       });
-    }
-  }).catch(function(err) {
+    }, function(netErr) {
+      netErr.retryable = true;
+      throw netErr;
+    }).catch(function(err) {
+      if (err && err.retryable && n < 2) {
+        return new Promise(function(resolve) { setTimeout(resolve, 1500); }).then(function() { return attempt(n + 1); });
+      }
+      throw err;
+    });
+  }
+  return attempt(1).catch(function(err) {
     console.error('HubSpot submission error:', err);
+    showHubspotSaveError(function() { return submitToHubspot(formGuid, fields, legalConsentOptions); });
     throw err;
   });
+}
+
+/* Shown when details could not be saved even after a retry, so a failure is never silent. "Try again" re-sends the same details. */
+function showHubspotSaveError(retry) {
+  var old = document.getElementById('hs-save-error');
+  if (old) old.remove();
+  var box = document.createElement('div');
+  box.id = 'hs-save-error';
+  box.setAttribute('role', 'alert');
+  box.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100000;max-width:min(560px,calc(100vw - 32px));background:#123D36;color:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 12px 32px rgba(0,0,0,.35);font:500 14px/1.45 Montserrat,sans-serif;display:flex;gap:14px;align-items:center;flex-wrap:wrap';
+  var msg = document.createElement('span');
+  msg.style.flex = '1 1 260px';
+  msg.textContent = 'We could not save your details just now. Please try again, or email support@igvhope.com.';
+  var again = document.createElement('button');
+  again.type = 'button';
+  again.textContent = 'Try again';
+  again.style.cssText = 'background:#E8A24A;color:#123D36;border:0;border-radius:999px;padding:9px 18px;font:700 13px Montserrat,sans-serif;cursor:pointer';
+  var close = document.createElement('button');
+  close.type = 'button';
+  close.setAttribute('aria-label', 'Close');
+  close.textContent = '×';
+  close.style.cssText = 'background:none;border:0;color:#fff;font:400 22px/1 Montserrat,sans-serif;cursor:pointer;padding:0 4px';
+  close.onclick = function() { box.remove(); };
+  again.onclick = function() {
+    again.disabled = true;
+    again.textContent = 'Saving...';
+    Promise.resolve().then(retry).then(function() {
+      msg.textContent = 'Saved. Thank you.';
+      again.remove();
+      setTimeout(function() { box.remove(); }, 2500);
+    }, function() { /* a fresh banner is already showing */ });
+  };
+  box.appendChild(msg);
+  box.appendChild(again);
+  box.appendChild(close);
+  document.body.appendChild(box);
 }
 
 function openGate1(callback) {
@@ -816,7 +868,8 @@ function handleGate1Submit(e) {
   e.preventDefault();
 
   var honeypot = document.getElementById('gate1-honeypot');
-  var isBot = honeypot && honeypot.value.trim().length > 0;
+  var isBot = false;
+  if (honeypot && honeypot.value.trim().length > 0) console.warn('Gate hidden field was filled (browser autofill or a bot). Sending to HubSpot anyway: HubSpot bot filtering is on.');
 
   var segmentInput = document.getElementById('gate1-segment');
   var firstNameInput = document.getElementById('gate1-first-name');
@@ -1211,8 +1264,8 @@ elevenlabs-convai {
     <button id="gate1-close" onclick="closeGate1()" aria-label="Close">&times;</button>
     <div id="gate1-title">Let us serve you best</div>
     <div id="gate1-sub">Tell us more about yourself so we can personalize your experience and keep you in the loop.</div>
-    <form id="gate1-form" onsubmit="handleGate1Submit(event)" novalidate>
-      <input type="text" id="gate1-honeypot" class="gate1-honeypot" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <form class="hs-form-do-not-collect" id="gate1-form" onsubmit="handleGate1Submit(event)" novalidate>
+      <input type="text" id="gate1-honeypot" class="gate1-honeypot" name="gx_hp_7f2" data-lpignore="true" data-1p-ignore="true" data-form-type="other" tabindex="-1" autocomplete="off" aria-hidden="true">
       <label class="gate1-field-label" for="gate1-segment">Which best describes you? <span class="gate1-required">*</span></label>
       <select class="gate1-input" id="gate1-segment" required>
         <option value="" disabled selected>Select one</option>

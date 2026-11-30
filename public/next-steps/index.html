@@ -440,9 +440,9 @@
       <div class="qualify-progress-seg" data-seg="3"><div class="fill"></div></div>
     </div>
 
-    <form id="qualify-form" novalidate>
+    <form class="hs-form-do-not-collect" id="qualify-form" novalidate>
       <!-- honeypot -->
-      <div class="qualify-honeypot"><input type="text" name="website" id="qualify-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true"></div>
+      <div class="qualify-honeypot"><input type="text" name="gx_hp_7f2" data-lpignore="true" data-1p-ignore="true" data-form-type="other" id="qualify-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true"></div>
 
       <!-- STEP 1 (Gate 1) -->
       <div class="qualify-step qualify-compact active" data-step="1">
@@ -933,33 +933,81 @@ function submitToHubspot(formGuid, fields, legalConsentOptions) {
     console.warn('HubSpot form GUID not set yet - skipping submission. Fields that would have been sent:', fields);
     return Promise.resolve();
   }
-  var url ='https://api-na3.hsforms.com/submissions/v3/integration/submit/' + HUBSPOT_PORTAL_ID + '/' + formGuid;
+  var url = 'https://api-na3.hsforms.com/submissions/v3/integration/submit/' + HUBSPOT_PORTAL_ID + '/' + formGuid;
   var payload = {
     fields: fields.map(function(f) { return { name: f.name, value: f.value }; }),
-    context: {
-      pageUri: window.location.href,
-      pageName: document.title
-    }
+    context: { pageUri: window.location.href, pageName: document.title }
   };
   if (legalConsentOptions) payload.legalConsentOptions = legalConsentOptions;
   var utk = getHubspotUtk();
   if (utk) payload.context.hutk = utk;
 
-  return fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  }).then(function(res) {
-    if (!res.ok) {
-      return res.json().then(function(err) {
+  /* Two tries: a dropped connection or a HubSpot hiccup (5xx or 429) gets one more go after a short pause.
+     A 4xx reply means HubSpot rejected the data itself, so a retry would not help. If it still fails, say so on screen. */
+  function attempt(n) {
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function(res) {
+      if (res.ok) return;
+      return res.json().catch(function() { return {}; }).then(function(err) {
         console.error('HubSpot submission failed:', res.status, err);
-        throw new Error('HubSpot submission failed: ' + res.status);
+        var failure = new Error('HubSpot submission failed: ' + res.status);
+        failure.retryable = res.status >= 500 || res.status === 429;
+        throw failure;
       });
-    }
-  }).catch(function(err) {
+    }, function(netErr) {
+      netErr.retryable = true;
+      throw netErr;
+    }).catch(function(err) {
+      if (err && err.retryable && n < 2) {
+        return new Promise(function(resolve) { setTimeout(resolve, 1500); }).then(function() { return attempt(n + 1); });
+      }
+      throw err;
+    });
+  }
+  return attempt(1).catch(function(err) {
     console.error('HubSpot submission error:', err);
+    showHubspotSaveError(function() { return submitToHubspot(formGuid, fields, legalConsentOptions); });
     throw err;
   });
+}
+
+/* Shown when details could not be saved even after a retry, so a failure is never silent. "Try again" re-sends the same details. */
+function showHubspotSaveError(retry) {
+  var old = document.getElementById('hs-save-error');
+  if (old) old.remove();
+  var box = document.createElement('div');
+  box.id = 'hs-save-error';
+  box.setAttribute('role', 'alert');
+  box.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100000;max-width:min(560px,calc(100vw - 32px));background:#123D36;color:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 12px 32px rgba(0,0,0,.35);font:500 14px/1.45 Montserrat,sans-serif;display:flex;gap:14px;align-items:center;flex-wrap:wrap';
+  var msg = document.createElement('span');
+  msg.style.flex = '1 1 260px';
+  msg.textContent = 'We could not save your details just now. Please try again, or email support@igvhope.com.';
+  var again = document.createElement('button');
+  again.type = 'button';
+  again.textContent = 'Try again';
+  again.style.cssText = 'background:#E8A24A;color:#123D36;border:0;border-radius:999px;padding:9px 18px;font:700 13px Montserrat,sans-serif;cursor:pointer';
+  var close = document.createElement('button');
+  close.type = 'button';
+  close.setAttribute('aria-label', 'Close');
+  close.textContent = '×';
+  close.style.cssText = 'background:none;border:0;color:#fff;font:400 22px/1 Montserrat,sans-serif;cursor:pointer;padding:0 4px';
+  close.onclick = function() { box.remove(); };
+  again.onclick = function() {
+    again.disabled = true;
+    again.textContent = 'Saving...';
+    Promise.resolve().then(retry).then(function() {
+      msg.textContent = 'Saved. Thank you.';
+      again.remove();
+      setTimeout(function() { box.remove(); }, 2500);
+    }, function() { /* a fresh banner is already showing */ });
+  };
+  box.appendChild(msg);
+  box.appendChild(again);
+  box.appendChild(close);
+  document.body.appendChild(box);
 }
 
 /* Someone who already completed Gate 1 (this browser saved their email, or they are logged in) is not asked
@@ -1065,7 +1113,8 @@ function qualifyTogglePhoneBox() {
 
 function qualifyIsBot() {
   var honeypot = document.getElementById('qualify-honeypot');
-  return !!(honeypot && honeypot.value.trim().length > 0);
+  if (honeypot && honeypot.value.trim().length > 0) console.warn('Qualify form hidden field was filled (browser autofill or a bot). Sending to HubSpot anyway: HubSpot bot filtering is on.');
+  return false;
 }
 
 /* ---- STEP 1 (Gate 1) ---- */
