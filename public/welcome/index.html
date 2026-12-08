@@ -360,6 +360,9 @@
   .w-home-price strong { color: #E8A24A; }
   .w-home-cta { margin-top: auto; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 0 10px; border-radius: 999px; background: #E8A24A; color: var(--teal-deep); font-size: 12px; font-weight: 800; white-space: nowrap; transition: background 0.2s; }
   .w-home:hover .w-home-cta { background: #f0b269; }
+  /* A home whose brochure is not ready: a plain card (not a link) with a "coming soon" bubble in place of the button. */
+  .w-home-soon:hover { transform: none; box-shadow: 0 6px 18px rgba(18,61,54,0.22); }
+  .w-home-soon-pill { margin-top: auto; display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border-radius: 999px; background: rgba(255,255,255,0.1); border: 1.5px dashed rgba(232,162,74,0.75); color: #E8A24A; font-size: 12px; font-weight: 800; white-space: nowrap; }
   @media (max-width: 1080px) { .w-homes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   /* Phones: the four homes swipe sideways. */
   @media (max-width: 600px) {
@@ -744,8 +747,8 @@
   <div class="wrap">
     <div class="w-sec-head">
       <div class="w-eyebrow">Your overview</div>
-      <h2>What we covered</h2>
-      <p class="w-lede">In the webinar we walked through the IGVhope program and the benefits of IGVhope's Community Platform. Use this page to go back over anything, at your own pace.</p>
+      <h2>What will be covered today</h2>
+      <p class="w-lede">In the webinar we'll walk through the IGVhope program and the benefits of IGVhope's Community Platform. Use this page to go back over anything, at your own pace.</p>
     </div>
     <div class="w-glance-label">Jump to a chapter</div>
     <nav class="w-glance" aria-label="Chapters on this page">
@@ -1056,8 +1059,10 @@
       <h2>Files and videos</h2>
       <p class="w-lede">Everything from this page in one place, ready for whenever you would like another look.</p>
     </div>
-    <!-- The four home configurations, matching the homepage tiles. Each opens its sales brochure in a new tab once the PDF is
-         added to SALES_BROCHURES in the script below; until then it opens that home on the homepage. -->
+    <!-- The four home configurations, matching the homepage tiles. Each opens its sales brochure in a new tab (PDFs in media/, set in
+         SALES_BROCHURES in the script below). The 1 bedroom has no brochure yet, so it is a plain card with a "coming soon" bubble;
+         to switch it on, make it an <a class="w-home" data-brochure-key="1-bed" target="_blank" rel="noopener">, restore the
+         "Download Sales Brochure" button, and add its PDF to SALES_BROCHURES. -->
     <div class="w-homes">
       <a class="w-home" href="/?home=3-bed-suite" data-brochure-key="3-bed-suite" target="_blank" rel="noopener">
         <span class="w-home-img" style="background-image: url('/assets/img/bedroom-view.webp');"><span class="w-home-helper"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Includes a mortgage helper</span></span>
@@ -1086,15 +1091,15 @@
           <span class="w-home-cta"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span class="w-home-cta-text">Download Sales Brochure</span><span class="sr-only"> (opens in a new tab)</span></span>
         </span>
       </a>
-      <a class="w-home" href="/?home=1-bed" data-brochure-key="1-bed" target="_blank" rel="noopener">
+      <div class="w-home w-home-soon">
         <span class="w-home-img" style="background-image: url('/assets/img/img_003.jpg');"></span>
         <span class="w-home-body">
           <span class="w-home-title">1 Bedroom Home</span>
           <span class="w-home-specs"><span title="1 bedroom"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>1</span><span title="1 bathroom"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6 6.5 3.5a1.5 1.5 0 0 0-1-.5C4.683 3 4 3.683 4 4.5V17a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/><line x1="10" x2="8" y1="5" y2="7"/><line x1="2" x2="22" y1="12" y2="12"/><line x1="7" x2="7" y1="19" y2="21"/><line x1="17" x2="17" y1="19" y2="21"/></svg>1</span><span title="382 square feet"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>382 sq ft</span></span>
           <span class="w-home-price">Purchase price from <strong>$280,000</strong><br>Occupancy contributions start at <strong>$1,800/mo</strong></span>
-          <span class="w-home-cta"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span class="w-home-cta-text">Download Sales Brochure</span><span class="sr-only"> (opens in a new tab)</span></span>
+          <span class="w-home-soon-pill">Sales brochure coming soon</span>
         </span>
-      </a>
+      </div>
     </div>
     <div class="w-vids">
       <figure id="v-osprey"><video controls playsinline preload="none" poster="media/osprey-jodie-poster.jpg" src="media/osprey-jodie.mp4"></video><figcaption><b>The IGV Osprey</b><br>Jodie Thompson walks through the finishes. 27 seconds.</figcaption></figure>
@@ -1522,10 +1527,9 @@ document.addEventListener('DOMContentLoaded', initProcessStepper);
 /* 4c. Homes: each tile opens that home's sales brochure. Add each PDF to /welcome/media/ and put its path here;
    a tile without one opens that home on the homepage instead. */
 var SALES_BROCHURES = {
-  '3-bed-suite': '',
-  '3-bed': '',
-  '2-bed': '',
-  '1-bed': ''
+  '3-bed-suite': 'media/osprey-3-bed-flex-sales-brochure.pdf',
+  '3-bed': 'media/osprey-3-bed-sales-brochure.pdf',
+  '2-bed': 'media/osprey-2-bed-sales-brochure.pdf'
 };
 (function setUpBrochures() {
   document.querySelectorAll('.w-home[data-brochure-key]').forEach(function(tile) {
